@@ -9,7 +9,7 @@ public class EmailNotificationStrategy extends AbstractNotificationStrategy {
     public EmailNotificationStrategy(
             NotificationAdapterRegistry adapterRegistry,
             ProviderCircuitBreaker circuitBreaker) {
-        super("SENDGRID", adapterRegistry, circuitBreaker);
+        super("RESEND", adapterRegistry, circuitBreaker);
     }
 
     @Override

@@ -27,6 +27,9 @@ public final class EvaluateTelemetryCommandFromResourceAssembler {
                 resource.pressureKpa(),
                 resource.gasPresence(),
                 resource.valveOpen(),
+                resource.leakDetected(),
+                resource.autonomousActuationReported(),
+                resource.autonomousActuationResult(),
                 resource.recipientEmail(),
                 resource.recipientPhone());
     }

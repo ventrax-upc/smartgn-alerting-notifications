@@ -110,6 +110,12 @@ public class AlertRule {
             case GAS_PRESENCE -> measuredValue.signum() > 0
                     ? "Presencia de gas detectada"
                     : "Presencia de gas no detectada";
+            case LEAK_DETECTED -> measuredValue.signum() > 0
+                    ? "El dispositivo reportó una fuga"
+                    : "El dispositivo no reportó una fuga";
+            case AUTONOMOUS_ACTUATION_FAILED -> measuredValue.signum() > 0
+                    ? "El dispositivo reportó un fallo de actuación autónoma"
+                    : "El dispositivo reportó una actuación autónoma exitosa";
             case VALVE_STATE -> measuredValue.signum() > 0
                     ? "Válvula abierta"
                     : "Válvula cerrada";

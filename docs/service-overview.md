@@ -14,7 +14,7 @@ Incluye:
 - preferencias de notificación por cuenta y tipo;
 - outbox transaccional;
 - dispatcher con reintentos y circuit breaker;
-- adaptadores SendGrid, Twilio e Infobip;
+- adaptadores Resend, Twilio e Infobip;
 - acuses de proveedor y bitácora de intentos;
 - consultas paginadas para el frontend y administración de reglas.
 
@@ -59,7 +59,7 @@ No incluye:
 
 | Requisito | Implementación |
 | --- | --- |
-| Email, SMS y WhatsApp. | `NotificationChannel`, estrategias y adaptadores SendGrid/Twilio/Infobip. |
+| Email, SMS y WhatsApp. | `NotificationChannel`, estrategias y adaptadores Resend/Twilio/Infobip. |
 | Reintentos ante fallos transitorios. | `NotificationRetryPolicy`: 1 s, 2 s, 4 s; luego 30 s. |
 | Circuit breaker. | `ProviderCircuitBreaker`: 5 fallos, 30 s abierto, sonda half-open. |
 | Timeout. | `ProviderHttpClientFactory`: 2 s configurable. |

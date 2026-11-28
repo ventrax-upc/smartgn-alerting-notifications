@@ -52,6 +52,9 @@ class TelemetryAlertFlowIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Autowired
     private AlertRepository alertRepository;
 
     @Autowired
@@ -70,14 +73,7 @@ class TelemetryAlertFlowIntegrationTest {
         notificationPreferenceRepository.deleteAll();
         alertRuleRepository.deleteAll();
 
-        alertRuleRepository.save(new AlertRule(new CreateAlertRuleCommand(
-                "Gas detected test",
-                RuleMetric.GAS_PRESENCE,
-                RuleOperator.IS_TRUE,
-                null,
-                AlertSeverity.CRITICAL,
-                "Test rule",
-                true)));
+        createGasRule();
 
         notificationPreferenceRepository.save(new NotificationPreference(
                 new UpdateNotificationPreferenceCommand(
@@ -86,6 +82,17 @@ class TelemetryAlertFlowIntegrationTest {
                         NotificationChannel.EMAIL,
                         "ops@smartgn.pe",
                         true)));
+    }
+
+    private void createGasRule() {
+        alertRuleRepository.save(new AlertRule(new CreateAlertRuleCommand(
+                "Gas detected test",
+                RuleMetric.GAS_PRESENCE,
+                RuleOperator.IS_TRUE,
+                null,
+                AlertSeverity.CRITICAL,
+                "Test rule",
+                true)));
     }
 
     @Test
@@ -105,6 +112,15 @@ class TelemetryAlertFlowIntegrationTest {
         var notification = notificationRepository.findAll().getFirst();
         assertEquals(DeliveryStatus.PENDING, notification.getStatus());
         assertEquals(NotificationChannel.EMAIL, notification.getChannel());
+        var receipt = jdbc.queryForMap("""
+                SELECT leak_detected, observed_valve_open, autonomous_actuation_reported,
+                       autonomous_actuation_result
+                FROM alerting.telemetry_receipt WHERE device_id = ? AND event_id = ?
+                """, "dev-1", "evt-1");
+        assertEquals(true, receipt.get("leak_detected"));
+        assertEquals(false, receipt.get("observed_valve_open"));
+        assertEquals(true, receipt.get("autonomous_actuation_reported"));
+        assertEquals("FAILED", receipt.get("autonomous_actuation_result"));
     }
 
     @Test
@@ -150,6 +166,27 @@ class TelemetryAlertFlowIntegrationTest {
         assertEquals(1, notificationRepository.count());
     }
 
+    @Test
+    void retriesUnprocessedTelemetryOnceRulesAreAvailable() throws Exception {
+        var rule = alertRuleRepository.findAll().getFirst();
+        alertRuleRepository.delete(rule);
+        alertRuleRepository.flush();
+        var body = telemetryBody(UUID.randomUUID(), UUID.randomUUID(), "evt-no-rule", "dev-no-rule");
+        mockMvc.perform(post("/internal/v1/telemetry-events")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isServiceUnavailable());
+
+        assertEquals(0, jdbc.queryForObject("""
+                SELECT count(*) FROM alerting.telemetry_receipt WHERE event_id = ?
+                """, Integer.class, "evt-no-rule"));
+
+        createGasRule();
+        mockMvc.perform(post("/internal/v1/telemetry-events")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alertsCreated").value(1));
+    }
+
     private String telemetryBody(UUID propertyId, UUID supplyPointId, String eventId, String deviceId) {
         return telemetryBody(propertyId, supplyPointId, eventId, deviceId, Instant.now());
     }
@@ -164,7 +201,11 @@ class TelemetryAlertFlowIntegrationTest {
                   "supplyPointId": "%s",
                   "accountId": "%s",
                   "measuredAt": "%s",
-                  "gasPresence": true
+                  "gasPresence": true,
+                  "leakDetected": true,
+                  "valveOpen": false,
+                  "autonomousActuationReported": true,
+                  "autonomousActuationResult": "FAILED"
                 }
                 """.formatted(eventId, deviceId, propertyId, supplyPointId, ACCOUNT, timestamp);
     }

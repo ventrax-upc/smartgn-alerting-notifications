@@ -5,7 +5,7 @@ import com.ventrax.alerting.notifications.application.outbound.NotificationMessa
 import com.ventrax.alerting.notifications.domain.model.valueobjects.NotificationChannel;
 
 /**
- * Adapter pattern contract: provider-specific integration (SendGrid, Twilio, Infobip).
+ * Adapter pattern contract: provider-specific integration (Resend, Twilio, Infobip).
  */
 public interface NotificationAdapter {
 

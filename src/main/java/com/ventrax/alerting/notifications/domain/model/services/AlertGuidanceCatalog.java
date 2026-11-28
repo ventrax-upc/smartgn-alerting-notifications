@@ -17,7 +17,7 @@ public final class AlertGuidanceCatalog {
             return generalInstructions();
         }
         return switch (metric) {
-            case GAS_PRESENCE -> """
+            case GAS_PRESENCE, LEAK_DETECTED, AUTONOMOUS_ACTUATION_FAILED -> """
                     1. No encienda ni apague artefactos eléctricos.
                     2. Cierre la válvula general de gas si es seguro hacerlo.
                     3. Abra puertas y ventanas para ventilar el ambiente.

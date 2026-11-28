@@ -22,6 +22,9 @@ public record EvaluateTelemetryCommand(
         BigDecimal pressureKpa,
         Boolean gasPresence,
         Boolean valveOpen,
+        Boolean leakDetected,
+        Boolean autonomousActuationReported,
+        String autonomousActuationResult,
         String recipientEmail,
         String recipientPhone) {
 
@@ -47,6 +50,6 @@ public record EvaluateTelemetryCommand(
     }
 
     public TelemetryReading reading() {
-        return new TelemetryReading(consumptionM3, pressureKpa, gasPresence, valveOpen);
+        return new TelemetryReading(consumptionM3, pressureKpa, gasPresence, valveOpen, leakDetected, autonomousActuationResult);
     }
 }

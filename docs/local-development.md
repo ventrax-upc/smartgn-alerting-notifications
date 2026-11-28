@@ -160,8 +160,8 @@ Invoke-RestMethod -Headers $internal -Method Post `
 | `DISPATCH_BATCH_SIZE` | `50` | Lote por ciclo. |
 | `NOTIFICATION_TIMEOUT_SECONDS` | `2` | Timeout HTTP por proveedor. |
 | `SEED_DEFAULT_RULES` | `true` | Carga reglas de ejemplo al arrancar. |
-| `SENDGRID_API_KEY` | vacío | Credencial SendGrid. |
-| `SENDGRID_FROM` | `no-reply@smartgn.pe` | Remitente email. |
+| `RESEND_API_KEY` | vacío | Credencial Resend. |
+| `RESEND_FROM_EMAIL` | `no-reply@smartgn.pe` | Remitente email. |
 | `TWILIO_ACCOUNT_SID` | vacío | Cuenta Twilio. |
 | `TWILIO_AUTH_TOKEN` | vacío | Token Twilio. |
 | `TWILIO_FROM` | vacío | Remitente SMS. |

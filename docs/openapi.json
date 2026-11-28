@@ -1297,6 +1297,8 @@
               "CONSUMPTION",
               "PRESSURE",
               "GAS_PRESENCE",
+              "LEAK_DETECTED",
+              "AUTONOMOUS_ACTUATION_FAILED",
               "VALVE_STATE"
             ]
           },
@@ -1555,6 +1557,16 @@
             "description": "Valve state reported by the sensor",
             "example": false
           },
+          "leakDetected": {
+            "type": "boolean"
+          },
+          "autonomousActuationReported": {
+            "type": "boolean"
+          },
+          "autonomousActuationResult": {
+            "type": "string",
+            "pattern": "SUCCEEDED|FAILED|UNKNOWN"
+          },
           "recipientEmail": {
             "type": "string",
             "format": "email",
@@ -1800,6 +1812,18 @@
             "type": "string",
             "format": "date-time"
           },
+          "leakDetected": {
+            "type": "boolean"
+          },
+          "observedValveOpen": {
+            "type": "boolean"
+          },
+          "autonomousActuationReported": {
+            "type": "boolean"
+          },
+          "autonomousActuationResult": {
+            "type": "string"
+          },
           "receivedAt": {
             "type": "string",
             "format": "date-time"
@@ -1836,6 +1860,8 @@
               "CONSUMPTION",
               "PRESSURE",
               "GAS_PRESENCE",
+              "LEAK_DETECTED",
+              "AUTONOMOUS_ACTUATION_FAILED",
               "VALVE_STATE"
             ],
             "example": "PRESSURE"
