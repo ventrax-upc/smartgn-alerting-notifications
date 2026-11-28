@@ -45,6 +45,7 @@ public final class ResponseEntityFromAlertCommandResultAssembler {
             case AlertCommandFailure.NotFound ignored -> NOT_FOUND;
             case AlertCommandFailure.InvalidState ignored -> CONFLICT;
             case AlertCommandFailure.Invalid ignored -> HttpStatus.BAD_REQUEST;
+            case AlertCommandFailure.Unavailable ignored -> HttpStatus.SERVICE_UNAVAILABLE;
         };
         Object[] args = failure instanceof AlertCommandFailure.NotFound notFound
                 ? new Object[]{notFound.alertId()}

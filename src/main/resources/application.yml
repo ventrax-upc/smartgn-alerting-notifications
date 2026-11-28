@@ -68,9 +68,9 @@ smartgn:
     dispatch-interval-ms: ${DISPATCH_INTERVAL_MS:1000}
     batch-size: ${DISPATCH_BATCH_SIZE:50}
     timeout-seconds: ${NOTIFICATION_TIMEOUT_SECONDS:2}
-    sendgrid:
-      api-key: ${SENDGRID_API_KEY:}
-      from: ${SENDGRID_FROM:no-reply@smartgn.pe}
+    resend:
+      api-key: ${RESEND_API_KEY:}
+      from: ${RESEND_FROM_EMAIL:no-reply@smartgn.pe}
     twilio:
       account-sid: ${TWILIO_ACCOUNT_SID:}
       auth-token: ${TWILIO_AUTH_TOKEN:}

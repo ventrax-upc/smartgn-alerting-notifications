@@ -91,6 +91,13 @@ public class Alert {
     @Column(nullable = false)
     private Instant receivedAt;
 
+    private Boolean leakDetected;
+    private Boolean observedValveOpen;
+    private Boolean autonomousActuationReported;
+
+    @Column(length = 9)
+    private String autonomousActuationResult;
+
     @Column
     private Instant acknowledgedAt;
 
@@ -128,6 +135,10 @@ public class Alert {
         this.status = AlertStatus.OPEN;
         this.instructions = instructions;
         this.measuredAt = command.measuredAt();
+        this.leakDetected = command.leakDetected();
+        this.observedValveOpen = command.valveOpen();
+        this.autonomousActuationReported = command.autonomousActuationReported();
+        this.autonomousActuationResult = command.autonomousActuationResult();
         this.receivedAt = command.receivedAt() == null ? Instant.now() : command.receivedAt();
     }
 

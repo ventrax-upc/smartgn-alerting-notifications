@@ -19,20 +19,20 @@ class ProviderCircuitBreakerTest {
         var breaker = new ProviderCircuitBreaker(clock);
 
         for (int i = 0; i < 5; i++) {
-            breaker.recordFailure("SENDGRID");
+            breaker.recordFailure("RESEND");
         }
-        assertFalse(breaker.allow("SENDGRID"));
+        assertFalse(breaker.allow("RESEND"));
 
         clock.advance(Duration.ofSeconds(31));
-        assertTrue(breaker.allow("SENDGRID"));
+        assertTrue(breaker.allow("RESEND"));
 
-        breaker.recordFailure("SENDGRID");
-        assertFalse(breaker.allow("SENDGRID"));
+        breaker.recordFailure("RESEND");
+        assertFalse(breaker.allow("RESEND"));
 
         clock.advance(Duration.ofSeconds(31));
-        assertTrue(breaker.allow("SENDGRID"));
-        breaker.recordSuccess("SENDGRID");
-        assertTrue(breaker.allow("SENDGRID"));
+        assertTrue(breaker.allow("RESEND"));
+        breaker.recordSuccess("RESEND");
+        assertTrue(breaker.allow("RESEND"));
     }
 
     private static final class MutableClock extends Clock {

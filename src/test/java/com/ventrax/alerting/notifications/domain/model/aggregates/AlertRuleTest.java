@@ -102,4 +102,15 @@ class AlertRuleTest {
         assertFalse(rule.isActive());
         assertEquals("Disabled rule updated", rule.getName());
     }
+
+    @Test
+    void leakAndActuationFailureAreIndependentOfValvePosition() {
+        var failed = new TelemetryReading(null, null, null, false, true, "FAILED");
+        var unknown = new TelemetryReading(null, null, null, false, null, "UNKNOWN");
+        assertEquals(BigDecimal.ONE, failed.valueFor(RuleMetric.LEAK_DETECTED));
+        assertEquals(BigDecimal.ONE, failed.valueFor(RuleMetric.AUTONOMOUS_ACTUATION_FAILED));
+        assertEquals(BigDecimal.ZERO, failed.valueFor(RuleMetric.VALVE_STATE));
+        assertNull(unknown.valueFor(RuleMetric.LEAK_DETECTED));
+        assertNull(unknown.valueFor(RuleMetric.AUTONOMOUS_ACTUATION_FAILED));
+    }
 }

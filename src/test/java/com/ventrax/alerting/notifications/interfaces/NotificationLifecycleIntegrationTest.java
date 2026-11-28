@@ -130,6 +130,9 @@ class NotificationLifecycleIntegrationTest {
                 null,
                 true,
                 null,
+                null,
+                null,
+                null,
                 "ops@smartgn.pe",
                 null));
 

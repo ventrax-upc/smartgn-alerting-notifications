@@ -4,7 +4,8 @@ public sealed interface AlertCommandFailure
         permits AlertCommandFailure.Duplicate,
         AlertCommandFailure.NotFound,
         AlertCommandFailure.InvalidState,
-        AlertCommandFailure.Invalid {
+        AlertCommandFailure.Invalid,
+        AlertCommandFailure.Unavailable {
 
     String messageKey();
 
@@ -23,6 +24,9 @@ public sealed interface AlertCommandFailure
     }
 
     record InvalidState(String messageKey) implements AlertCommandFailure {
+    }
+
+    record Unavailable(String messageKey) implements AlertCommandFailure {
     }
 
     record Invalid(String messageKey) implements AlertCommandFailure {

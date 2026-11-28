@@ -9,7 +9,7 @@ public record NotificationProperties(
         long dispatchIntervalMs,
         int batchSize,
         int timeoutSeconds,
-        SendGrid sendGrid,
+        Resend resend,
         Twilio twilio,
         Infobip infobip) {
 
@@ -21,7 +21,7 @@ public record NotificationProperties(
         return Math.max(1, Math.min(500, batchSize));
     }
 
-    public record SendGrid(String apiKey, String from) {
+    public record Resend(String apiKey, String from) {
     }
 
     public record Twilio(String accountSid, String authToken, String from) {

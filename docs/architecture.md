@@ -10,7 +10,7 @@ flowchart LR
     P[Payments & Billing] -->|POST /internal/v1/operational-events| A
     S[Support & Maintenance] -->|POST /internal/v1/operational-events| A
     I[Installation & Device Management] -->|POST /internal/v1/operational-events| A
-    A -->|email| SG[SendGrid]
+    A -->|email| SG[Resend]
     A -->|SMS| TW[Twilio]
     A -->|WhatsApp| IB[Infobip]
     A -->|acuses| R[POST /internal/v1/notification-receipts]

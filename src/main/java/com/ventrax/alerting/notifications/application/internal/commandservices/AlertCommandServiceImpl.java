@@ -63,14 +63,31 @@ public class AlertCommandServiceImpl implements AlertCommandService {
 
         var device = command.deviceId().value();
         var event = command.eventId().value();
+        var rules = alertRuleRepository.findAllByActiveTrueOrderByNameAsc();
+        if (rules.isEmpty()) {
+            var processed = jdbc.queryForObject("""
+                    SELECT EXISTS (
+                        SELECT 1 FROM alerting.telemetry_receipt
+                        WHERE device_id = ? AND event_id = ?
+                    )
+                    """, Boolean.class, device, event);
+            if (Boolean.TRUE.equals(processed)) {
+                return Result.success(List.of());
+            }
+            return Result.failure(new AlertCommandFailure.Unavailable("alert.error.rulesUnavailable"));
+        }
+        var measuredAt = command.measuredAt().truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC);
         if (jdbc.update("""
-                INSERT INTO alerting.telemetry_receipt (device_id, event_id) VALUES (?, ?)
+                INSERT INTO alerting.telemetry_receipt
+                    (device_id, event_id, measured_at, leak_detected, observed_valve_open,
+                     autonomous_actuation_reported, autonomous_actuation_result)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT DO NOTHING
-                """, device, event) == 0) {
+                """, device, event, measuredAt, command.leakDetected(), command.valveOpen(),
+                command.autonomousActuationReported(), command.autonomousActuationResult()) == 0) {
             return Result.success(List.of());
         }
 
-        var measuredAt = command.measuredAt().truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC);
         jdbc.update("""
                 INSERT INTO alerting.telemetry_watermark (device_id, measured_at) VALUES (?, ?)
                 ON CONFLICT DO NOTHING
@@ -85,7 +102,6 @@ public class AlertCommandServiceImpl implements AlertCommandService {
         var historical = measuredAt.isBefore(latest)
                 || command.measuredAt().isBefore(Instant.now().minusSeconds(30));
 
-        var rules = alertRuleRepository.findAllByActiveTrueOrderByNameAsc();
         var created = new ArrayList<Alert>();
         for (var rule : rules) {
             if (!rule.matches(reading) || alertRepository.existsByDeviceIdAndEventIdAndRuleId(

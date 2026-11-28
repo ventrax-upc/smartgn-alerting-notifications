@@ -5,23 +5,22 @@ import com.ventrax.alerting.notifications.application.outbound.NotificationMessa
 import com.ventrax.alerting.notifications.domain.model.valueobjects.NotificationChannel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "smartgn.notifications.mode", havingValue = "live")
-public class SendGridNotificationAdapter implements NotificationAdapter {
+public class ResendNotificationAdapter implements NotificationAdapter {
 
     private final NotificationProperties properties;
-    private final org.springframework.web.client.RestClient restClient;
+    private final RestClient restClient;
 
-    public SendGridNotificationAdapter(
+    public ResendNotificationAdapter(
             NotificationProperties properties, ProviderHttpClientFactory clientFactory) {
         this.properties = properties;
         this.restClient = clientFactory.create();
@@ -34,37 +33,37 @@ public class SendGridNotificationAdapter implements NotificationAdapter {
 
     @Override
     public NotificationDispatchResult send(NotificationMessage message) {
-        if (isBlank(properties.sendGrid().apiKey()) || isBlank(properties.sendGrid().from())) {
+        if (isBlank(properties.resend().apiKey()) || isBlank(properties.resend().from())) {
             return NotificationDispatchResult.permanentFailure(
-                    "CONFIGURATION", "SendGrid credentials are not configured");
+                    "CONFIGURATION", "Resend credentials are not configured");
         }
         var body = Map.of(
-                "personalizations", List.of(Map.of(
-                        "to", List.of(Map.of("email", message.recipient())))),
-                "from", Map.of("email", properties.sendGrid().from()),
+                "from", properties.resend().from(),
+                "to", List.of(message.recipient()),
                 "subject", message.subject(),
-                "content", List.of(Map.of(
-                        "type", "text/plain",
-                        "value", message.body())));
+                "text", message.body());
         try {
             var response = restClient.post()
-                    .uri("https://api.sendgrid.com/v3/mail/send")
-                    .header(HttpHeaders.AUTHORIZATION,
-                            "Bearer " + properties.sendGrid().apiKey())
+                    .uri("https://api.resend.com/emails")
+                    .headers(headers -> headers.setBearerAuth(properties.resend().apiKey()))
+                    .header("Idempotency-Key", "smartgn-notification/" + message.notificationId())
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
-                    .toBodilessEntity();
-            var providerMessageId = response.getHeaders().getFirst("X-Message-Id");
-            return NotificationDispatchResult.accepted(
-                    providerMessageId == null
-                            ? "sendgrid-" + UUID.randomUUID()
-                            : providerMessageId);
+                    .body(AcceptedEmail.class);
+            if (response == null || isBlank(response.id())) {
+                return NotificationDispatchResult.indeterminate(
+                        "MISSING_PROVIDER_ID", "Resend did not return an email ID");
+            }
+            return NotificationDispatchResult.accepted(response.id());
         } catch (Exception exception) {
-            log.warn("SendGrid delivery failed for notification {}: {}",
-                    message.notificationId(), exception.getMessage());
+            log.warn("Resend request failed for notification {} ({})",
+                    message.notificationId(), exception.getClass().getSimpleName());
             return ProviderErrorMapper.map(exception);
         }
+    }
+
+    private record AcceptedEmail(String id) {
     }
 
     private boolean isBlank(String value) {

@@ -50,6 +50,13 @@ public record TelemetryEventResource(
         @Schema(description = "Valve state reported by the sensor", example = "false")
         Boolean valveOpen,
 
+        Boolean leakDetected,
+
+        Boolean autonomousActuationReported,
+
+        @jakarta.validation.constraints.Pattern(regexp = "SUCCEEDED|FAILED|UNKNOWN")
+        String autonomousActuationResult,
+
         @Email(message = "{notification.preference.error.recipient.invalid}")
         @Schema(description = "Optional contact email projection from IAM")
         String recipientEmail,

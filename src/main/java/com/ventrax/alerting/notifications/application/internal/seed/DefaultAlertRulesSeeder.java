@@ -54,6 +54,22 @@ public class DefaultAlertRulesSeeder implements ApplicationRunner {
                         "Detecta presencia de gas reportada por el sensor.",
                         true),
                 new CreateAlertRuleCommand(
+                        "Fuga reportada por el dispositivo",
+                        RuleMetric.LEAK_DETECTED,
+                        RuleOperator.IS_TRUE,
+                        null,
+                        AlertSeverity.CRITICAL,
+                        "El dispositivo reporta una fuga detectada.",
+                        true),
+                new CreateAlertRuleCommand(
+                        "Fallo de actuación autónoma",
+                        RuleMetric.AUTONOMOUS_ACTUATION_FAILED,
+                        RuleOperator.IS_TRUE,
+                        null,
+                        AlertSeverity.CRITICAL,
+                        "El dispositivo reporta una actuación autónoma fallida.",
+                        true),
+                new CreateAlertRuleCommand(
                         "Presión crítica baja",
                         RuleMetric.PRESSURE,
                         RuleOperator.LESS_THAN,
