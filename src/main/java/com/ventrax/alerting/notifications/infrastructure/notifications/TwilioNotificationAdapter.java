@@ -34,7 +34,6 @@ public class TwilioNotificationAdapter implements NotificationAdapter {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public NotificationDispatchResult send(NotificationMessage message) {
         var twilio = properties.twilio();
         if (isBlank(twilio.accountSid()) || isBlank(twilio.authToken()) || isBlank(twilio.from())) {
@@ -57,12 +56,14 @@ public class TwilioNotificationAdapter implements NotificationAdapter {
                     .body(form)
                     .retrieve()
                     .body(Map.class);
-            var providerMessageId = response == null ? null : (String) response.get("sid");
-            return NotificationDispatchResult.accepted(
-                    providerMessageId == null ? "twilio-unknown" : providerMessageId);
+            if (response == null || !(response.get("sid") instanceof String id) || id.isBlank()) {
+                return NotificationDispatchResult.indeterminate(
+                        "MISSING_PROVIDER_ID", "Twilio did not return a message SID");
+            }
+            return NotificationDispatchResult.accepted(id);
         } catch (Exception exception) {
-            log.warn("Twilio delivery failed for notification {}: {}",
-                    message.notificationId(), exception.getMessage());
+            log.warn("Twilio request failed for notification {} ({})",
+                    message.notificationId(), exception.getClass().getSimpleName());
             return ProviderErrorMapper.map(exception);
         }
     }
