@@ -76,8 +76,10 @@ smartgn:
       auth-token: ${TWILIO_AUTH_TOKEN:}
       from: ${TWILIO_FROM:}
     infobip:
-      base-url: ${INFOBIP_BASE_URL:https://api.infobip.com}
+      base-url: ${INFOBIP_BASE_URL:}
       api-key: ${INFOBIP_API_KEY:}
       whatsapp-from: ${INFOBIP_WHATSAPP_FROM:}
+      template-name: ${INFOBIP_WHATSAPP_TEMPLATE_NAME:}
+      template-language: ${INFOBIP_WHATSAPP_TEMPLATE_LANGUAGE:es}
   alerting:
     seed-default-rules: ${SEED_DEFAULT_RULES:true}

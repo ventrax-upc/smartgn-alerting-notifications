@@ -9,6 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
@@ -32,39 +33,71 @@ public class InfobipNotificationAdapter implements NotificationAdapter {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public NotificationDispatchResult send(NotificationMessage message) {
         var infobip = properties.infobip();
         if (isBlank(infobip.baseUrl()) || isBlank(infobip.apiKey())
-                || isBlank(infobip.whatsappFrom())) {
+                || isBlank(infobip.whatsappFrom()) || isBlank(infobip.templateName())
+                || isBlank(infobip.templateLanguage())) {
             return NotificationDispatchResult.permanentFailure(
                     "CONFIGURATION", "Infobip credentials are not configured");
         }
         var baseUrl = infobip.baseUrl().replaceAll("/+$", "");
-        var body = Map.of(
-                "from", infobip.whatsappFrom(),
-                "to", message.recipient(),
-                "content", Map.of("text", message.subject() + "\n\n" + message.body()));
+        var content = Map.of(
+                "templateName", infobip.templateName(),
+                "language", infobip.templateLanguage(),
+                "templateData", Map.of("body", Map.of("placeholders",
+                        List.of(templateValue(message.subject()), templateValue(message.body())))));
+        var body = Map.of("messages", List.of(Map.of(
+                "from", internationalNumber(infobip.whatsappFrom()),
+                "to", internationalNumber(message.recipient()),
+                "content", content)));
         try {
+            var base = URI.create(baseUrl);
+            if (!"https".equalsIgnoreCase(base.getScheme()) || base.getHost() == null
+                    || base.getRawUserInfo() != null || !base.getRawPath().isEmpty()
+                    || base.getRawQuery() != null || base.getRawFragment() != null) {
+                return NotificationDispatchResult.permanentFailure(
+                        "CONFIGURATION", "Infobip requires an HTTPS account base URL");
+            }
             var response = restClient.post()
-                    .uri(baseUrl + "/whatsapp/1/message/text")
+                    .uri(base.resolve("/whatsapp/1/message/template"))
                     .header(HttpHeaders.AUTHORIZATION, "App " + infobip.apiKey())
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
                     .body(Map.class);
-            var providerMessageId = "infobip-unknown";
             if (response != null && response.get("messages") instanceof List<?> messages
-                    && !messages.isEmpty() && messages.getFirst() instanceof Map<?, ?> first
-                    && first.get("messageId") != null) {
-                providerMessageId = first.get("messageId").toString();
+                    && messages.size() == 1 && messages.getFirst() instanceof Map<?, ?> first
+                    && first.get("status") instanceof Map<?, ?> status
+                    && status.get("groupId") instanceof Number group) {
+                switch (group.intValue()) {
+                    case 1, 3:
+                        if (first.get("messageId") instanceof String id && !id.isBlank()) {
+                            return NotificationDispatchResult.accepted(id);
+                        }
+                        break;
+                    case 2, 4, 5:
+                        return NotificationDispatchResult.permanentFailure(
+                                "INFOBIP_STATUS_" + group.intValue(), "Infobip did not accept the message");
+                    default:
+                        break;
+                }
             }
-            return NotificationDispatchResult.accepted(providerMessageId);
+            return NotificationDispatchResult.indeterminate(
+                    "MISSING_PROVIDER_ACKNOWLEDGMENT", "Infobip did not return an accepted message ID");
         } catch (Exception exception) {
-            log.warn("Infobip delivery failed for notification {}: {}",
-                    message.notificationId(), exception.getMessage());
+            log.warn("Infobip request failed for notification {} ({})",
+                    message.notificationId(), exception.getClass().getSimpleName());
             return ProviderErrorMapper.map(exception);
         }
+    }
+
+    private String internationalNumber(String value) {
+        return value.startsWith("+") ? value.substring(1) : value;
+    }
+
+    private String templateValue(String value) {
+        return value.replaceAll("\\s+", " ").strip();
     }
 
     private boolean isBlank(String value) {

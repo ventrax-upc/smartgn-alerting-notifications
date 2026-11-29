@@ -27,6 +27,6 @@ public record NotificationProperties(
     public record Twilio(String accountSid, String authToken, String from) {
     }
 
-    public record Infobip(String baseUrl, String apiKey, String whatsappFrom) {
+    public record Infobip(String baseUrl, String apiKey, String whatsappFrom, String templateName, String templateLanguage) {
     }
 }
