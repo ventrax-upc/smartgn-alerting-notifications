@@ -4,6 +4,7 @@ import com.ventrax.alerting.notifications.application.outbound.NotificationDispa
 import com.ventrax.alerting.notifications.application.outbound.NotificationMessage;
 import com.ventrax.alerting.notifications.domain.model.valueobjects.NotificationChannel;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -21,11 +22,14 @@ public class TwilioNotificationAdapter implements NotificationAdapter {
 
     private final NotificationProperties properties;
     private final org.springframework.web.client.RestClient restClient;
+    private final String callbackUrl;
 
     public TwilioNotificationAdapter(
-            NotificationProperties properties, ProviderHttpClientFactory clientFactory) {
+            NotificationProperties properties, ProviderHttpClientFactory clientFactory,
+            @Value("${PROVIDER_RECEIPTS_ORIGIN:}") String receiptOrigin) {
         this.properties = properties;
         this.restClient = clientFactory.create();
+        this.callbackUrl = ProviderReceiptUrls.endpoint(receiptOrigin, "twilio");
     }
 
     @Override
@@ -44,6 +48,9 @@ public class TwilioNotificationAdapter implements NotificationAdapter {
         form.add("To", message.recipient());
         form.add("From", twilio.from());
         form.add("Body", message.subject() + "\n\n" + message.body());
+        if (!callbackUrl.isBlank()) {
+            form.add("StatusCallback", callbackUrl + "#rc=3&rp=5xx,ct,rt");
+        }
         var credentials = twilio.accountSid() + ":" + twilio.authToken();
         var authorization = "Basic " + Base64.getEncoder()
                 .encodeToString(credentials.getBytes(StandardCharsets.UTF_8));

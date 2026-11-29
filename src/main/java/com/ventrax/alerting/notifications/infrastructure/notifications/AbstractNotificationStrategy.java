@@ -24,12 +24,18 @@ public abstract class AbstractNotificationStrategy implements NotificationStrate
         if (!circuitBreaker.allow(provider)) {
             return NotificationDispatchResult.circuitOpen();
         }
-        var result = adapterRegistry.adapterFor(channel()).send(message);
+        NotificationDispatchResult result;
+        try {
+            result = adapterRegistry.adapterFor(channel()).send(message);
+        } catch (RuntimeException failure) {
+            circuitBreaker.recordFailure(provider);
+            throw failure;
+        }
         switch (result.outcome()) {
-            case ACCEPTED, DELIVERED -> circuitBreaker.recordSuccess(provider);
+            case ACCEPTED, DELIVERED, PERMANENT_FAILURE -> circuitBreaker.recordSuccess(provider);
             case TRANSIENT_FAILURE, INDETERMINATE -> circuitBreaker.recordFailure(provider);
-            case PERMANENT_FAILURE, CIRCUIT_OPEN -> {
-                // A permanent failure is request-specific; it must not open the provider circuit.
+            case CIRCUIT_OPEN -> {
+                // Adapters do not manage the provider circuit.
             }
         }
         return result;

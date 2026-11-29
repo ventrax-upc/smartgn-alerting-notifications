@@ -1737,6 +1737,11 @@
             "type": "string",
             "maxLength": 500,
             "minLength": 0
+          },
+          "channel": {
+            "type": "string",
+            "description": "Expected channel of the authenticated provider",
+            "enum": ["EMAIL", "SMS", "WHATSAPP"]
           }
         },
         "required": [
