@@ -303,18 +303,19 @@ Respuesta `201` con la lista de notificaciones creadas. `422` si no hay preferen
 
 ### `POST /internal/v1/notification-receipts`
 
-Acuse asíncrono del proveedor.
+Acuse asíncrono normalizado que registra un consumidor interno autenticado. Los envíos de Resend, Twilio e Infobip conservan el identificador del proveedor al quedar en `ACCEPTED`. La confirmación de entrega requiere un acuse `DELIVERED`. El Gateway autentica las solicitudes externas antes de enviarlas a esta ruta interna y establece el canal del proveedor para impedir coincidencias con identificadores de otros canales. Otros consumidores internos existentes pueden omitir el canal.
 
 ```json
 {
   "providerMessageId": "sim-123",
+  "channel": "EMAIL",
   "status": "DELIVERED",
   "errorCode": null,
   "errorMessage": null
 }
 ```
 
-Respuesta `200` con la notificación actualizada. `404` si el `providerMessageId` no existe. `400` si el estado es `PENDING`.
+Respuesta `200` con la notificación actual. Los acuses repetidos devuelven el mismo estado y los acuses tardíos conservan una entrega ya confirmada. `404` si el `providerMessageId` no existe. `400` si el estado es `PENDING`.
 
 ## 7. Enumeraciones
 

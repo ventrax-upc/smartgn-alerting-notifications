@@ -46,6 +46,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -160,14 +161,26 @@ class NotificationLifecycleIntegrationTest {
         assertEquals(1, attempts.size());
         assertEquals(DeliveryStatus.ACCEPTED, attempts.getFirst().getStatus());
 
+        var mismatchedChannel = notificationCommandService.handle(new RecordNotificationReceiptCommand(
+                accepted.getProviderMessageId(), DeliveryStatus.DELIVERED, null, null, NotificationChannel.SMS));
+        assertFalse(mismatchedChannel.isSuccess());
+
         var receipt = notificationCommandService.handle(new RecordNotificationReceiptCommand(
                 accepted.getProviderMessageId(),
                 DeliveryStatus.DELIVERED,
                 null,
-                null));
+                null,
+                NotificationChannel.EMAIL));
         assertTrue(receipt.isSuccess());
         assertEquals(DeliveryStatus.DELIVERED,
                 receipt.success().orElseThrow().getStatus());
+
+        for (var lateStatus : List.of(DeliveryStatus.DELIVERED, DeliveryStatus.ACCEPTED, DeliveryStatus.FAILED)) {
+            var repeated = notificationCommandService.handle(new RecordNotificationReceiptCommand(
+                    accepted.getProviderMessageId(), lateStatus, null, null)).success().orElseThrow();
+            assertEquals(DeliveryStatus.DELIVERED, repeated.getStatus());
+            assertEquals(2, repeated.getAttempts());
+        }
 
         var acknowledged = alertCommandService.handle(
                 new AcknowledgeAlertCommand(alert.getId()));

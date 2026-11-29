@@ -14,6 +14,7 @@ public final class RecordNotificationReceiptCommandFromResourceAssembler {
                 resource.providerMessageId(),
                 resource.status(),
                 resource.errorCode(),
-                resource.errorMessage());
+                resource.errorMessage(),
+                resource.channel());
     }
 }

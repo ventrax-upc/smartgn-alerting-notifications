@@ -31,6 +31,9 @@ public class ProviderCircuitBreaker {
     public boolean allow(String provider) {
         var state = states.computeIfAbsent(provider, ignored -> new State());
         synchronized (state) {
+            if (state.halfOpen) {
+                return false;
+            }
             if (state.openUntil == null) {
                 return true;
             }

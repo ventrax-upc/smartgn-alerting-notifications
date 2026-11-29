@@ -138,6 +138,7 @@ public class Notification {
 
     public void recordDelivered() {
         this.status = DeliveryStatus.DELIVERED;
+        this.lastError = null;
         this.nextAttemptAt = null;
     }
 

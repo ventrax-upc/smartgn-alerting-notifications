@@ -26,6 +26,7 @@ class ProviderCircuitBreakerTest {
         clock.advance(Duration.ofSeconds(31));
         assertTrue(breaker.allow("RESEND"));
 
+        assertFalse(breaker.allow("RESEND"));
         breaker.recordFailure("RESEND");
         assertFalse(breaker.allow("RESEND"));
 

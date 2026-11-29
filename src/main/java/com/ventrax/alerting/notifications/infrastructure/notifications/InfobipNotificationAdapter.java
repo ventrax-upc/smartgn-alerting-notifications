@@ -4,6 +4,7 @@ import com.ventrax.alerting.notifications.application.outbound.NotificationDispa
 import com.ventrax.alerting.notifications.application.outbound.NotificationMessage;
 import com.ventrax.alerting.notifications.domain.model.valueobjects.NotificationChannel;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -20,11 +21,14 @@ public class InfobipNotificationAdapter implements NotificationAdapter {
 
     private final NotificationProperties properties;
     private final org.springframework.web.client.RestClient restClient;
+    private final String callbackUrl;
 
     public InfobipNotificationAdapter(
-            NotificationProperties properties, ProviderHttpClientFactory clientFactory) {
+            NotificationProperties properties, ProviderHttpClientFactory clientFactory,
+            @Value("${PROVIDER_RECEIPTS_ORIGIN:}") String receiptOrigin) {
         this.properties = properties;
         this.restClient = clientFactory.create();
+        this.callbackUrl = ProviderReceiptUrls.endpoint(receiptOrigin, "infobip");
     }
 
     @Override
@@ -47,10 +51,15 @@ public class InfobipNotificationAdapter implements NotificationAdapter {
                 "language", infobip.templateLanguage(),
                 "templateData", Map.of("body", Map.of("placeholders",
                         List.of(templateValue(message.subject()), templateValue(message.body())))));
-        var body = Map.of("messages", List.of(Map.of(
-                "from", internationalNumber(infobip.whatsappFrom()),
-                "to", internationalNumber(message.recipient()),
-                "content", content)));
+        var outbound = new java.util.LinkedHashMap<String, Object>();
+        outbound.put("from", internationalNumber(infobip.whatsappFrom()));
+        outbound.put("to", internationalNumber(message.recipient()));
+        outbound.put("content", content);
+        if (!callbackUrl.isBlank()) {
+            outbound.put("notifyUrl", callbackUrl);
+            outbound.put("callbackData", "smartgn-alerting");
+        }
+        var body = Map.of("messages", List.of(outbound));
         try {
             var base = URI.create(baseUrl);
             if (!"https".equalsIgnoreCase(base.getScheme()) || base.getHost() == null

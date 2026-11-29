@@ -41,7 +41,8 @@ public class ResendNotificationAdapter implements NotificationAdapter {
                 "from", properties.resend().from(),
                 "to", List.of(message.recipient()),
                 "subject", message.subject(),
-                "text", message.body());
+                "text", message.body(),
+                "tags", List.of(Map.of("name", "smartgn_source", "value", "alerting")));
         try {
             var response = restClient.post()
                     .uri("https://api.resend.com/emails")

@@ -42,6 +42,8 @@ class LiveNotificationAdapterTest {
                 .andExpect(header("Authorization", "App test-key"))
                 .andExpect(content().json("""
                         {"messages":[{"from":"15550000000","to":"15550000001",
+                         "notifyUrl":"https://api.smartgn.example/api/v1/provider-receipts/infobip",
+                         "callbackData":"smartgn-alerting",
                          "content":{"templateName":"smartgn_alert","language":"es","templateData":{
                           "body":{"placeholders":["SmartGN alert","Stay outside."]}}}}]}
                         """))
@@ -55,7 +57,7 @@ class LiveNotificationAdapterTest {
         server.expect(requestTo(INFOBIP_URL))
                 .andRespond(withSuccess("{\"messages\":[]}", MediaType.APPLICATION_JSON));
 
-        var adapter = new InfobipNotificationAdapter(properties, factory);
+        var adapter = new InfobipNotificationAdapter(properties, factory, "https://api.smartgn.example");
         var message = message(NotificationChannel.WHATSAPP);
         assertEquals(NotificationDispatchResult.accepted("infobip-1"), adapter.send(message));
         assertEquals(NotificationDispatchResult.Outcome.PERMANENT_FAILURE, adapter.send(message).outcome());
@@ -71,12 +73,13 @@ class LiveNotificationAdapterTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_FORM_URLENCODED))
                 .andExpect(content().formDataContains(java.util.Map.of(
                         "From", "+15550000000", "To", "+15550000001",
-                        "Body", "SmartGN alert\n\nStay\noutside.")))
+                        "Body", "SmartGN alert\n\nStay\noutside.",
+                        "StatusCallback", "https://api.smartgn.example/api/v1/provider-receipts/twilio#rc=3&rp=5xx,ct,rt")))
                 .andRespond(withSuccess("{\"sid\":\"SM-test\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(TWILIO_URL))
                 .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
 
-        var adapter = new TwilioNotificationAdapter(properties, factory);
+        var adapter = new TwilioNotificationAdapter(properties, factory, "https://api.smartgn.example");
         var message = message(NotificationChannel.SMS);
         assertEquals(NotificationDispatchResult.accepted("SM-test"), adapter.send(message));
         assertEquals(NotificationDispatchResult.Outcome.INDETERMINATE, adapter.send(message).outcome());

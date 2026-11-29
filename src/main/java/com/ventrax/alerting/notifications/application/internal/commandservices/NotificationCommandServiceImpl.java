@@ -153,11 +153,18 @@ public class NotificationCommandServiceImpl implements NotificationCommandServic
     @Override
     public Result<Notification, NotificationCommandFailure> handle(
             RecordNotificationReceiptCommand command) {
-        var notification = notificationRepository
-                .findByProviderMessageId(command.providerMessageId())
-                .orElse(null);
+        var match = command.channel() == null
+                ? notificationRepository.findForUpdateByProviderMessageId(command.providerMessageId())
+                : notificationRepository.findForUpdateByProviderMessageIdAndChannel(
+                        command.providerMessageId(), command.channel());
+        var notification = match.orElse(null);
         if (notification == null) {
             return Result.failure(new NotificationCommandFailure.NotFound(null));
+        }
+        var current = notification.getStatus();
+        if (current == command.status() || current == DeliveryStatus.DELIVERED
+                || (current == DeliveryStatus.FAILED && command.status() != DeliveryStatus.DELIVERED)) {
+            return Result.success(notification);
         }
         notification.markAttemptStarted();
         switch (command.status()) {
